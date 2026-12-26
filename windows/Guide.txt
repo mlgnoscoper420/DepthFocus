@@ -1,0 +1,125 @@
+Depth Focus 1.7.33 Rust for Windows cameras and Kinect v2
+
+Installation
+The executable runs the Rust focus engine. The companion DLL provides Windows controls, camera access, and tracking. Extract both files before starting the portable build. This build requires 64-bit Windows, .NET Framework and the Kinect v2 runtime.
+Exit other Depth Focus versions from the tray before starting. This release uses the previous Rust settings. Sign-in startup is optional.
+
+Kinect + Custom AF (default)
+Connect the Kinect v2 and your webcam. Exit older versions from the tray. Choose your webcam and open the focus controls. Stop and restore lets you check Camera placement before starting autofocus. Enter the actual offsets and angles. Keep CPU learning and webcam fine-tuning checked. Sit still at normal, closer and farther positions at least 6 cm apart. Wait for each numeric calibration point to appear. The first scans may move the lens over a wide range.
+
+Kinect focus
+Two readings at least 40 cm apart with distinct lens settings can start depth tracking. For closer spacing, collect three readings with at least two different settings. If the webcam loses your face, Kinect face or body depth continues driving the manual lens. The status shows Kinect focus while image-based verification is unavailable. The distance is measured along the webcam view, so it can differ from the sensor reading. Outside the farthest calibrated point, the app extends the measured focus curve by up to 90 cm and limits the adjustment to 6% of lens travel. It holds when Kinect loses the target. Eye checks resume automatically on return.
+
+During face tracking, Kinect distance along the webcam view selects the lens position. After you settle, the custom engine checks the eyes or face within 3% of lens travel on either side of that prediction (at least one motor step). It rechecks a winning adjustment against the starting position before accepting it. Room balancing starts at zero. Raising it enables a separate room comparison at longer distances.
+
+If depth becomes unreliable the lens holds, or returns to the starting position during a probe. Face tracking resumes when depth stabilizes. For a handheld object, keep your face visible when possible. Kinect hand depth estimates object distance when available. Otherwise a local palm detector can guide selection, and the search starts from the calibrated head distance. Webcam detail checks a bounded range around the prediction. For stationary objects choose Focus at selected point and click a point in the Kinect depth view.
+
+CPU learning
+After initial calibration, a small online regression model learns the best measured lens step at each 25 mm Kinect distance interval. It uses stable, distinct sharpness peaks from face scans with room balancing inactive. After at least three consistent observations it tries a short local check. After four consistent checks, Kinect can drive the lens directly to a learned position within the face search range. Depth Focus checks three fresh image scores there without scanning. A low score, a sustained drop in sharpness or every sixth learned reacquisition triggers a new comparison. While learning a steady position, comparisons start after 45 seconds and become less frequent, up to five minutes apart. These checks can briefly move the lens and stop on a confident lock. The app never learns from a prediction alone. The CPU model uses the same camera stream and needs no separate training process. Four-integer rows store distance, mean motor step, prediction error and effective sample count. Clear all in Kinect + Custom AF resets these estimates along with the face calibration. Changing camera placement resets the estimates.
+
+Intelligent noise rejection
+The focus meter estimates grain separately in each measured area and discounts weak edges. Very low contrast may require more light. The preview is unchanged.
+
+Local learning
+Kinect-assisted face tracking can add a distance after two consistent eye-based focus checks, including at intermediate distances when room balancing is inactive. Each camera has its own numeric .3d.txt profile under %LOCALAPPDATA%\DepthFocus-Rust. It contains camera placement, XYZ coordinates, lens positions and mode numbers. No photos or video are saved. Use Clear all for the selected mode to reset learning.
+
+Exposure and brightness
+With tracking on, drag the exposure slider to choose a shutter time and click Apply. Dragging alone leaves the camera unchanged. The app checks fresh frames and the driver setting before saving. If the video goes dark, clips or stops during the check, it tries to restore the prior exposure. Keep Auto selected for normal use. Auto exposure works independently of manual lens focus. Reset restores the session's original shutter mode and clears the override. Speeds outside 1/256 to 1/32 second require confirmation each session.
+
+The brightness slider uses the webcam's own brightness control. Release the slider to test the new level. The app samples the whole image on a 0 to 255 scale. Keep the scene steady during the check. Large changes with no measurable effect are rolled back. Reset returns to the original level. Hardware brightness is session-only and may affect other apps sharing your camera.
+
+If your camera ignores brightness, check Preview only for a separate midtone adjustment in the Depth Focus window. This leaves video in Discord, raw light readings and focus measurements unchanged. Uncheck Preview only to bypass the local adjustment. Reset affects the selected slider.
+
+Faster MJPEG tracking
+After calibration, matching webcam and Kinect face readings let the lens start sooner. The app takes three sharpness readings per lens position (two for an initial object probe when the readings agree) and allows additional settling time for slow manual shutter speeds. A phone can be recognized from its outline in portrait or landscape. The detector compares edges with the earlier background and checks the screen edges for sharpness. After the phone leaves view, automatic object switching pauses for about 1.5 seconds so the returning background is less likely to steal focus. Reflections, covered edges and low contrast may make the handoff harder. Click on the object in the preview to select it manually.
+
+Browser calls and tray status
+Select the same camera in Depth Focus and your browser. Opening a page alone does not start tracking. Start video in the call. Chrome may send MJPEG instead of NV12. Depth Focus decodes those shared frames locally. If frames stop, Depth Focus retries automatically. Hover over the tray icon for the current state or double-click it for video format, Kinect distance and lens position.
+Gray dash means idle or stopped. Blue ring means active, including calibration and depth tracking. Green check means a measured face or object lock. Amber exclamation means video or lens control needs attention. A lens position by itself does not confirm sharpness.
+For a new profile, pause at three distinct distances, at least 6 cm apart along the webcam view. Automatic object switching waits until face calibration completes. After calibration, click a held object in the webcam preview to override automatic selection.
+
+Lower GPU usage
+For the lowest load, leave focus controls unopened and use Hide to tray in settings. If the controls are already open, minimize them to keep tracking. Closing the controls pauses the current session. While the preview is hidden, Depth Focus samples the webcam about three times a second after startup. It speeds up for focus scans, hand and object cues, and tracking objects. This affects only the frames Depth Focus reads. Your calling or recording application controls its own stream. Kinect depth and manual lens monitoring keep their regular timing. Eye and palm detection run locally on the CPU. The detector lifts shadows in its own input. Backlighting can still erase detail. If the box misses, try adding soft light in front of you.
+
+The embedded MediaPipe palm model comes from OpenCV Zoo (palm_detection_mediapipe_2023feb.onnx). Its Apache 2.0 license is embedded as Palm-License.txt and included in the source package.
+
+On supported NV12 cameras, Depth Focus reads native frames and measures brightness detail only in the focus areas. Other formats use the compatible Windows video conversion path. The Kinect service and Windows camera service still use system resources. Automatic tracking releases the sensors when the last other camera app stops. Close manual controls to end a manual session.
+
+Choose your camera
+Open Depth Focus settings from the tray. Choose the camera you use in your video app. Select Check to read the focus range and step without moving the lens. Open manually tests live preview and focus. Switching cameras ends the previous session and restores its lens. The selection and each camera's calibration are stored locally. Identical names have a short device identifier. If the saved camera is disconnected, reconnect it and click Refresh or select another camera.
+
+Use a camera listed by Windows DirectShow with a motorized lens and manual focus control. Face and object detection require a shared Windows color stream. If Windows does not report activity, use Open manually. Fixed-focus lenses, virtual cameras, capture cards and cameras requiring proprietary controls may supply video without lens control. A camera connected through HDMI may need separate manufacturer software to move its lens. Keep the Kinect v2 runtime installed. Check Camera placement and calibrate when adding a camera or changing ports.
+
+Object sensitivity
+Double-click the Depth Focus tray icon to adjust the slider in settings. The default of 50 is balanced. Try 30 if room details steal focus, or 70 if items are hard to pick up. Lower values require more consistent detections and stronger detail. Higher values can react to fainter details. Changes apply immediately to automatic detection and are saved locally. Reset returns to 50. An existing lock continues until release. Right-click the preview to release it immediately. The slider leaves camera calibration, manual selections and the Kinect depth measurements unchanged.
+
+Close-up face priority
+Up to 1.2 meters along the webcam view, Depth Focus prioritizes detected eyes (or the upper face if landmarks are unavailable) and the rest of your face. It stays in close-up mode until you move beyond 1.32 meters. Leave CPU learning and webcam fine-tuning on. Depth Focus compares fine texture and edge strength at up to 1920 x 1080 while keeping the preview small. The lens searches in progressively smaller steps. Large face corrections require a repeat comparison against the starting position. The app checks for sustained loss of detail while holding focus. A fresh scan can briefly shift focus. A steady image alone cannot prove another position would look better. Close-up mode gives priority to your face over the background. This is a comparison of image scores, not a guarantee of optical sharpness. The camera aperture stays unchanged.
+
+Once settled, the lens holds through small movements. A sustained 2.5 cm change or a larger 6.5 cm movement allows it to refocus. A brief scan can be visible after settling. The room slider only affects longer distances. While close, automatic object switches require stronger evidence. You can still click to select an item.
+
+Room focus as you move back
+The second slider gives room detail more weight as you move away. Leave CPU learning and webcam fine-tuning checked. After depth stabilizes and the webcam sees your face, the app compares manual lens positions. It gradually includes more room detail between 1.2 and 1.85 meters along the webcam view. It checks detail in a grid around your face and limits the loss in measured face detail. At 0, fine-tuning considers your face alone. The default is 0. This adjusts the focus motor only. Optical depth of field depends on the lens, aperture and distance.
+
+Everyday use
+Open Depth Focus. Leave automatic tracking checked. Use your selected camera in your calling or recording app. Depth Focus listens for Windows camera activity. It starts a session when another program streams from the camera and releases it about two seconds after the last external stream stops. An open preview counts as camera use.
+
+Start at sign-in runs this copy in the Windows notification area. Keep DepthFocus.exe and DepthFocus.Windows.dll together with their original filenames. Double-click the tray icon or open the same EXE again to see settings. Closing settings hides the window. Exit shuts down the watcher. Avoid running older copies at the same time.
+
+Open manually starts both cameras immediately. Close the camera controls window to end a manual session. Closing automatic controls during a call pauses tracking for that session. To resume, toggle automatic tracking off and back on.
+
+Face and object tracking
+Use Auto-focus on held objects in settings to allow automatic switching. Clear it for face priority with manual object selection. Automatic switching requires a visible hand near the item. If your hand is hidden or the item covers your face, click the item in the webcam preview instead.
+
+Automatic tracking starts with you. Kinect must see your head and the lens must settle on your distance before the app starts looking for objects. A face sharpness check already in progress finishes first. Kinect head distance works even when the webcam misses your face. Lower the item to return to person focus. After losing you, the app must reacquire you before another automatic object switch. Clicking an item still overrides the order.
+
+In Kinect tracking mode, sit normally with your face visible to both cameras. When learning, allow about five seconds of continuous depth after startup. The Kinect matches a face in its color image to the depth map. The app uses camera placement and saved calibration to estimate the lens position. If Kinect loses you, face focus holds until reliable depth returns. A green box marks the webcam face region. When neither has a target, focus holds.
+
+Small objects
+The automatic detector filters long, near-vertical edges. After the webcam settles, hold a USB stick, pencil or toy car anywhere fully visible in the camera view. Show the broad side of a USB stick, the long side of the car or leave several inches of pencil exposed. The small-object detector uses a nearer hand or object in the Kinect view as a cue. Keep the object separate from your face, with a contrasting background. After moving your chair or leaning back, allow two seconds for the background to settle. Hold still for several seconds while the lens checks the object. After pickup, the app follows the original image detail for up to 2.2 seconds from the last hand sighting. Lowering the item removes that detail and normally ends tracking within a second. A yellow outline shows the area being checked. Lower the item to return to your face. The overlays appear only inside Depth Focus. The detector follows visual details and can also pick up fingers or background edges. If it misses, click directly on the item.
+
+Cards
+Hold a printed card toward the camera with the corners in view and pause for a few seconds. A yellow box marks the object or printed area. The Kinect can signal that something moved in front of you. The camera checks the image detail as the app moves the lens. Lower the card to return to your face. The detector uses shape, texture and motion. Reflections, a busy background, very close objects or fast movement can confuse it.
+
+For a missed object, open Show focus controls. Keep Webcam preview checked. Left-click a detailed spot such as printed text and move slowly. Right-click to release and suppress automatic object detection for three seconds. Uncheck Webcam preview to inspect Kinect depth instead.
+
+Calibration and placement
+Rust profiles are separate from the older C# release. When two separate confirmed eye scans agree at a new steady distance in the same session, the app can save extra points locally, up to 14 face points total. Only recalibrate if needed. Stop tracking, choose Camera placement to check offsets and angles, then clear the points for that mode if you moved the cameras. Defaults assume the webcam is 30 inches left and 9 inches lower, the Kinect points down 20 degrees and the webcam faces 45 degrees toward you. These angles are estimates. Start autofocus and pause at normal, forward and back positions for several seconds each. Use distinct distances at least 6 cm apart along the webcam view. The app checks sharpness and saves positions automatically. Clear all affects only the selected mode.
+
+Troubleshooting
+Tracking uses manual lens commands. Stop and restore returns the lens to its original mode. Both tracking modes require Kinect depth. There is no webcam-only autofocus fallback. Turn off competing focus controls in other apps. If the camera is unavailable, close exclusive camera clients and click Retry. If Kinect depth drops, check power and direct USB, then click Retry. Depth Focus works locally and stores calibration in Local AppData under DepthFocus-Rust. Camera frames are processed in memory.
+
+
+
+
+
+
+
+
+
+
+
+Eye landmarks use OpenCV Zoo YuNet (face_detection_yunet_2023mar.onnx) locally on the CPU. No camera images are saved or uploaded by Depth Focus.
+https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+
+MIT License
+
+Copyright (c) 2020 Shiqi Yu <shiqi.yu@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

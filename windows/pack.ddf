@@ -1,0 +1,10 @@
+.Set CabinetNameTemplate=Focus.cab
+.Set DiskDirectoryTemplate=.
+.Set CompressionType=MSZIP
+.Set Cabinet=on
+.Set Compress=on
+.Set MaxDiskSize=0
+.Set MaxCabinetSize=0
+App
+Guide
+Adapter

@@ -1,0 +1,14 @@
+[package]
+name = "depthfocus"
+version = "1.7.33"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "DepthFocus"
+path = "src/main.rs"
+
+[profile.release]
+lto = "thin"
+panic = "abort"
+strip = "debuginfo"
